@@ -1,7 +1,3 @@
-/* ============================================
-   VAKUL ABHUSHAN — 3D Scroll Engine (Three.js)
-   Design: Floating DNA Helix + Particle Storm
-   ============================================ */
 
 document.addEventListener('DOMContentLoaded', () => {
     'use strict';
@@ -17,259 +13,158 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
 
     const scene = new THREE.Scene();
 
-    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1000);
-    camera.position.set(0, 0, 22);
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.z = 10;
 
-    // ── Lights ──
-    scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+    // Lights
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+    scene.add(ambientLight);
 
-    const rimLight = new THREE.PointLight(0xe03030, 3.5, 60);
-    rimLight.position.set(12, 8, 10);
-    scene.add(rimLight);
+    const mainLight = new THREE.PointLight(0xe03030, 1.5, 50);
+    mainLight.position.set(10, 10, 10);
+    scene.add(mainLight);
 
-    const fillLight = new THREE.PointLight(0xff7c2a, 2.0, 60);
-    fillLight.position.set(-12, -8, 6);
-    scene.add(fillLight);
-
-    const backLight = new THREE.PointLight(0xb91c1c, 1.8, 40);
-    backLight.position.set(0, 0, -15);
-    scene.add(backLight);
+    const secondaryLight = new THREE.PointLight(0xff7c2a, 1.2, 50);
+    secondaryLight.position.set(-10, -10, 5);
+    scene.add(secondaryLight);
 
     // ═══════════════════════════════════════════
-    // 2. DNA DOUBLE HELIX
+    // 2. CREATING 3D OBJECTS
     // ═══════════════════════════════════════════
-    const helixGroup = new THREE.Group();
-    scene.add(helixGroup);
-
-    const HELIX_TURNS    = 5;
-    const STEPS_PER_TURN = 20;
-    const TOTAL_STEPS    = HELIX_TURNS * STEPS_PER_TURN;
-    const HELIX_RADIUS   = 3.2;
-    const HELIX_HEIGHT   = 18;
-    const HALF_H         = HELIX_HEIGHT / 2;
-
-    // Materials
-    const nodeMat1 = new THREE.MeshPhongMaterial({
-        color: 0xe03030, emissive: 0x7a0000, emissiveIntensity: 0.4,
-        shininess: 120
-    });
-    const nodeMat2 = new THREE.MeshPhongMaterial({
-        color: 0xff7c2a, emissive: 0x7a2000, emissiveIntensity: 0.4,
-        shininess: 120
-    });
-    const strandMat1 = new THREE.MeshPhongMaterial({
-        color: 0xc0392b, emissive: 0x500000, emissiveIntensity: 0.3,
-        transparent: true, opacity: 0.75, shininess: 80
-    });
-    const strandMat2 = new THREE.MeshPhongMaterial({
-        color: 0xff5500, emissive: 0x5a1000, emissiveIntensity: 0.3,
-        transparent: true, opacity: 0.75, shininess: 80
-    });
-    const bridgeMat = new THREE.MeshPhongMaterial({
-        color: 0xff9966, emissive: 0x331100, emissiveIntensity: 0.2,
-        transparent: true, opacity: 0.55, shininess: 60
-    });
-
-    const nodeGeo = new THREE.SphereGeometry(0.18, 12, 12);
-    const bridgeNodeGeo = new THREE.SphereGeometry(0.10, 8, 8);
-
-    // Helper: tube between two Vector3s
-    function makeTube(from, to, radius, mat) {
-        const dir = new THREE.Vector3().subVectors(to, from);
-        const len = dir.length();
-        const mid = new THREE.Vector3().addVectors(from, to).multiplyScalar(0.5);
-        const geo = new THREE.CylinderGeometry(radius, radius, len, 8, 1);
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.copy(mid);
-        mesh.quaternion.setFromUnitVectors(
-            new THREE.Vector3(0, 1, 0),
-            dir.clone().normalize()
-        );
-        return mesh;
-    }
-
-    const strand1Points = [];
-    const strand2Points = [];
-
-    for (let i = 0; i <= TOTAL_STEPS; i++) {
-        const t  = i / TOTAL_STEPS;
-        const angle = t * Math.PI * 2 * HELIX_TURNS;
-        const y  = -HALF_H + t * HELIX_HEIGHT;
-
-        const p1 = new THREE.Vector3(
-            Math.cos(angle) * HELIX_RADIUS,
-            y,
-            Math.sin(angle) * HELIX_RADIUS
-        );
-        const p2 = new THREE.Vector3(
-            Math.cos(angle + Math.PI) * HELIX_RADIUS,
-            y,
-            Math.sin(angle + Math.PI) * HELIX_RADIUS
-        );
-
-        strand1Points.push(p1);
-        strand2Points.push(p2);
-
-        // Nodes on strands
-        const n1 = new THREE.Mesh(nodeGeo, i % 3 === 0 ? nodeMat1 : nodeMat1.clone());
-        n1.position.copy(p1);
-        helixGroup.add(n1);
-
-        const n2 = new THREE.Mesh(nodeGeo, i % 3 === 0 ? nodeMat2 : nodeMat2.clone());
-        n2.position.copy(p2);
-        helixGroup.add(n2);
-
-        // Bridge rungs every 4 steps
-        if (i % 4 === 0) {
-            const rung = makeTube(p1, p2, 0.055, bridgeMat);
-            helixGroup.add(rung);
-
-            // Small spheres at rung ends
-            const bn1 = new THREE.Mesh(bridgeNodeGeo, bridgeMat);
-            bn1.position.copy(p1);
-            helixGroup.add(bn1);
-            const bn2 = new THREE.Mesh(bridgeNodeGeo, bridgeMat);
-            bn2.position.copy(p2);
-            helixGroup.add(bn2);
-        }
-    }
-
-    // Backbone tubes (strand segments)
-    for (let i = 0; i < TOTAL_STEPS; i++) {
-        helixGroup.add(makeTube(strand1Points[i], strand1Points[i + 1], 0.07, strandMat1));
-        helixGroup.add(makeTube(strand2Points[i], strand2Points[i + 1], 0.07, strandMat2));
-    }
-
-    // ═══════════════════════════════════════════
-    // 3. FLOATING PARTICLE FIELD
-    // ═══════════════════════════════════════════
-    const PARTICLE_COUNT = 2800;
-    const pGeo = new THREE.BufferGeometry();
-    const pPos = new Float32Array(PARTICLE_COUNT * 3);
-    const pSizes = new Float32Array(PARTICLE_COUNT);
-
-    for (let i = 0; i < PARTICLE_COUNT; i++) {
-        pPos[i * 3]     = (Math.random() - 0.5) * 100;
-        pPos[i * 3 + 1] = (Math.random() - 0.5) * 100;
-        pPos[i * 3 + 2] = (Math.random() - 0.5) * 100;
-        pSizes[i] = 0.04 + Math.random() * 0.07;
-    }
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-    pGeo.setAttribute('size', new THREE.BufferAttribute(pSizes, 1));
-
-    const pMat = new THREE.PointsMaterial({
-        color: 0xff9999,
-        size: 0.07,
+    
+    // Core Object (Abstract Gem)
+    const coreGeometry = new THREE.IcosahedronGeometry(2, 0);
+    const coreMaterial = new THREE.MeshPhongMaterial({
+        color: 0xFFFFF0,
+        wireframe: true,
         transparent: true,
-        opacity: 0.45,
-        sizeAttenuation: true
+        opacity: 0.6
     });
-    const particles = new THREE.Points(pGeo, pMat);
-    scene.add(particles);
+    const coreMesh = new THREE.Mesh(coreGeometry, coreMaterial);
+    scene.add(coreMesh);
 
-    // ═══════════════════════════════════════════
-    // 4. ORBITING DEBRIS RINGS
-    // ═══════════════════════════════════════════
-    const debrisGroup = new THREE.Group();
-    scene.add(debrisGroup);
+    const innerCoreGeometry = new THREE.IcosahedronGeometry(1.2, 1);
+    const innerCoreMaterial = new THREE.MeshPhongMaterial({
+        color: 0x808080,
+        emissive: 0x808080,
+        emissiveIntensity: 0.5,
+        flatShading: true
+    });
+    const innerCoreMesh = new THREE.Mesh(innerCoreGeometry, innerCoreMaterial);
+    scene.add(innerCoreMesh);
 
-    const debrisColors = [0xe03030, 0xff7c2a, 0xc0392b, 0xff5500];
-    const debrisCount  = 28;
+    // Floating Particles (Starfield)
+    const starCount = 3000;
+    const starGeometry = new THREE.BufferGeometry();
+    const starPositions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount * 3; i++) {
+        starPositions[i] = (Math.random() - 0.5) * 120;
+    }
+    starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    const starMaterial = new THREE.PointsMaterial({
+        size: 0.08,
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.5
+    });
+    const stars = new THREE.Points(starGeometry, starMaterial);
+    scene.add(stars);
 
-    for (let i = 0; i < debrisCount; i++) {
-        const angle  = (i / debrisCount) * Math.PI * 2;
-        const radius = 6.5 + Math.random() * 1.5;
-        const yOff   = (Math.random() - 0.5) * 6;
-        const size   = 0.12 + Math.random() * 0.22;
-
-        const geo  = Math.random() > 0.5
-            ? new THREE.OctahedronGeometry(size, 0)
-            : new THREE.TetrahedronGeometry(size, 0);
-        const mat  = new THREE.MeshPhongMaterial({
-            color: debrisColors[Math.floor(Math.random() * debrisColors.length)],
-            emissive: 0x330000,
-            emissiveIntensity: 0.3,
+    // Floating Shards
+    const shards = [];
+    const shardGeometry = new THREE.OctahedronGeometry(1, 0);
+    const shardColors = [0xe03030, 0xff7c2a, 0xc0392b];
+    
+    for (let i = 0; i < 40; i++) {
+        const material = new THREE.MeshPhongMaterial({
+            color: shardColors[Math.floor(Math.random() * shardColors.length)],
             transparent: true,
-            opacity: 0.55 + Math.random() * 0.35,
+            opacity: 0.3 + Math.random() * 0.4,
             flatShading: true
         });
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.set(Math.cos(angle) * radius, yOff, Math.sin(angle) * radius);
-        mesh.userData = {
-            angle,
-            radius,
-            yOff,
-            speed: 0.003 + Math.random() * 0.004,
-            rotX: (Math.random() - 0.5) * 0.03,
-            rotZ: (Math.random() - 0.5) * 0.03
+        const shard = new THREE.Mesh(shardGeometry, material);
+        
+        shard.position.set(
+            (Math.random() - 0.5) * 40,
+            (Math.random() - 0.5) * 40,
+            (Math.random() - 0.5) * 40
+        );
+        
+        shard.rotation.set(Math.random(), Math.random(), Math.random());
+        const scale = 0.2 + Math.random() * 0.5;
+        shard.scale.set(scale, scale, scale);
+        
+        shard.userData = {
+            rotSpeed: (Math.random() - 0.5) * 0.01,
+            floatSpeed: (Math.random() - 0.5) * 0.005
         };
-        debrisGroup.add(mesh);
+        
+        shards.push(shard);
+        scene.add(shard);
     }
 
     // ═══════════════════════════════════════════
-    // 5. SCROLL & CURSOR TRACKING
+    // 3. SCROLL MAPPING
     // ═══════════════════════════════════════════
     let scrollPercent = 0;
     window.addEventListener('scroll', () => {
-        const h = document.documentElement, b = document.body,
-              st = 'scrollTop', sh = 'scrollHeight';
-        scrollPercent = (h[st] || b[st]) / ((h[sh] || b[sh]) - h.clientHeight);
+        const h = document.documentElement, 
+              b = document.body,
+              st = 'scrollTop',
+              sh = 'scrollHeight';
+        scrollPercent = (h[st]||b[st]) / ((h[sh]||b[sh]) - h.clientHeight);
     });
 
     const cursor = { x: 0, y: 0 };
-    window.addEventListener('mousemove', e => {
-        cursor.x = (e.clientX / window.innerWidth)  - 0.5;
+    window.addEventListener('mousemove', (e) => {
+        cursor.x = (e.clientX / window.innerWidth) - 0.5;
         cursor.y = (e.clientY / window.innerHeight) - 0.5;
     });
 
     // ═══════════════════════════════════════════
-    // 6. ANIMATION LOOP
+    // 4. ANIMATION LOOP
     // ═══════════════════════════════════════════
     const clock = new THREE.Clock();
 
     function animate() {
-        const t = clock.getElapsedTime();
+        const elapsedTime = clock.getElapsedTime();
 
-        // Helix: slow rotation + gentle breathing bob
-        helixGroup.rotation.y = t * 0.18;
-        helixGroup.position.y = Math.sin(t * 0.4) * 0.4;
+        // 1. Scene Animations (Constant)
+        coreMesh.rotation.y = elapsedTime * 0.1;
+        coreMesh.rotation.x = elapsedTime * 0.05;
+        innerCoreMesh.rotation.y = -elapsedTime * 0.15;
 
-        // Scroll: camera zooms in, helix tilts
-        camera.position.z = 22 - scrollPercent * 12;
-        helixGroup.rotation.x = scrollPercent * 0.9;
-
-        // Mouse parallax
-        camera.position.x += (cursor.x * 3 - camera.position.x) * 0.04;
-        camera.position.y += (-cursor.y * 3 - camera.position.y) * 0.04;
-        camera.lookAt(0, 0, 0);
-
-        // Orbiting debris
-        debrisGroup.children.forEach(mesh => {
-            mesh.userData.angle += mesh.userData.speed;
-            mesh.position.x = Math.cos(mesh.userData.angle) * mesh.userData.radius;
-            mesh.position.z = Math.sin(mesh.userData.angle) * mesh.userData.radius;
-            mesh.rotation.x += mesh.userData.rotX;
-            mesh.rotation.z += mesh.userData.rotZ;
+        shards.forEach(shard => {
+            shard.rotation.x += shard.userData.rotSpeed;
+            shard.rotation.y += shard.userData.rotSpeed;
+            shard.position.y += Math.sin(elapsedTime + shard.position.x) * 0.002;
         });
 
-        // Particle drift
-        particles.rotation.y = t * 0.012;
-        particles.rotation.x = t * 0.006;
+        // 2. Scroll-Based Camera & Scene Control
+        // Mapping camera position from z=10 to z=2 while scrolling
+        camera.position.z = 10 - (scrollPercent * 8);
+        camera.position.x += (cursor.x * 2 - camera.position.x) * 0.05;
+        camera.position.y += (-cursor.y * 2 - camera.position.y) * 0.05;
+        camera.lookAt(0, 0, 0);
 
-        // Rim light pulse
-        rimLight.intensity = 3.0 + Math.sin(t * 1.8) * 0.7;
-        fillLight.intensity = 1.8 + Math.cos(t * 1.3) * 0.5;
+        // Core transitions based on scroll
+        const coreScale = 1 + scrollPercent * 1.5;
+        coreMesh.scale.set(coreScale, coreScale, coreScale);
+        coreMaterial.opacity = 0.6 - (scrollPercent * 0.4);
+        
+        // Background movement
+        stars.rotation.y = scrollPercent * 2;
+        stars.position.z = scrollPercent * 20;
 
         renderer.render(scene, camera);
         requestAnimationFrame(animate);
     }
     animate();
 
-    // ── Resize ──
+    // Resize Handling
     window.addEventListener('resize', () => {
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
@@ -278,9 +173,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // ═══════════════════════════════════════════
-    // 7. EXISTING LOGIC (Typing, Form, Navigation)
+    // 5. EXISTING LOGIC (Typing, Form, Navigation)
     // ═══════════════════════════════════════════
-
+    
     // Typing Effect
     const typingPhrases = [
         'Building beautiful Flutter apps ✨',
@@ -303,7 +198,8 @@ document.addEventListener('DOMContentLoaded', () => {
             typingSpeed = 80;
         }
         if (!isDeleting && charIndex === currentPhrase.length) {
-            typingSpeed = 2000; isDeleting = true;
+            typingSpeed = 2000;
+            isDeleting = true;
         } else if (isDeleting && charIndex === 0) {
             isDeleting = false;
             phraseIndex = (phraseIndex + 1) % typingPhrases.length;
@@ -314,60 +210,58 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(typeEffect, 1200);
 
     // Navbar & Active Section
-    const navbar   = document.getElementById('navbar');
+    const navbar = document.getElementById('navbar');
     const navLinks = document.querySelectorAll('[data-nav]');
     const sections = document.querySelectorAll('.section');
 
     function updatePageUI() {
         const scrollY = window.scrollY;
-        navbar.classList.toggle('scrolled', scrollY > 50);
+        if (scrollY > 50) navbar.classList.add('scrolled');
+        else navbar.classList.remove('scrolled');
 
         let currentSection = '';
-        sections.forEach(s => {
-            if (scrollY >= s.offsetTop - 200) currentSection = s.getAttribute('id');
+        sections.forEach(section => {
+            const sectionTop = section.offsetTop - 200;
+            if (scrollY >= sectionTop) currentSection = section.getAttribute('id');
         });
         navLinks.forEach(link => {
-            link.classList.toggle('active', link.getAttribute('href') === `#${currentSection}`);
+            link.classList.remove('active');
+            if (link.getAttribute('href') === `#${currentSection}`) link.classList.add('active');
         });
 
-        const pct = (scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100;
-        document.getElementById('scroll-progress').style.width = `${pct}%`;
-
+        // Scroll progress
+        const scrollPercentVal = (scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100;
+        document.getElementById('scroll-progress').style.width = `${scrollPercentVal}%`;
+        
+        // Back to top
         const backToTop = document.getElementById('back-to-top');
-        backToTop.classList.toggle('show', scrollY > 500);
+        if (scrollY > 500) backToTop.classList.add('show');
+        else backToTop.classList.remove('show');
     }
     window.addEventListener('scroll', updatePageUI);
 
-    // Reveal on scroll
-    const revealObserver = new IntersectionObserver(entries => {
-        entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('active'); });
-    }, { threshold: 0.15 });
-    document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-scale, .reveal-depth')
-        .forEach(el => revealObserver.observe(el));
-
-    // Skill Bars
-    const skillObserver = new IntersectionObserver(entries => {
+    // Intersection Observer for Reveal
+    const revealObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                const bar = entry.target;
-                const val = bar.getAttribute('data-skill');
-                bar.querySelector('.skill-bar').style.width = val + '%';
-                bar.classList.add('animated');
-            }
+            if (entry.isIntersecting) entry.target.classList.add('active');
         });
-    }, { threshold: 0.5 });
-    document.querySelectorAll('.skill-bar-container').forEach(el => skillObserver.observe(el));
+    }, { threshold: 0.15 });
+    document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-scale, .reveal-depth').forEach(el => revealObserver.observe(el));
 
-    // Project Cards 3D tilt
+    // Project Cards 3D Interaction
     document.querySelectorAll('.project-card').forEach(card => {
-        card.addEventListener('mousemove', e => {
-            const r = card.getBoundingClientRect();
-            const rx = (e.clientY - r.top  - r.height / 2) / 10;
-            const ry = (r.width  / 2 - (e.clientX - r.left)) / 10;
-            card.style.transform = `perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg) scale3d(1.05,1.05,1.05)`;
+        card.addEventListener('mousemove', (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            const rotateX = (y - centerY) / 10;
+            const rotateY = (centerX - x) / 10;
+            card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.05, 1.05, 1.05)`;
         });
         card.addEventListener('mouseleave', () => {
-            card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale3d(1,1,1)';
+            card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
         });
     });
 
@@ -383,19 +277,21 @@ document.addEventListener('DOMContentLoaded', () => {
         html.setAttribute('data-theme', newTheme);
         localStorage.setItem('portfolio-theme', newTheme);
         themeToggle.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+        
+        // Update 3D Materials for Light Mode
         if (newTheme === 'light') {
             scene.background = new THREE.Color(0xfdf5f5);
-            pMat.color.set(0x881111);
-            pMat.opacity = 0.2;
+            starMaterial.color.set(0x220000);
+            starMaterial.opacity = 0.2;
         } else {
             scene.background = null;
-            pMat.color.set(0xff9999);
-            pMat.opacity = 0.45;
+            starMaterial.color.set(0xffffff);
+            starMaterial.opacity = 0.5;
         }
     });
 
     // Mobile Menu
-    const navToggle        = document.getElementById('nav-toggle');
+    const navToggle = document.getElementById('nav-toggle');
     const navLinksContainer = document.getElementById('nav-links');
     navToggle.addEventListener('click', () => {
         navToggle.classList.toggle('active');
@@ -406,32 +302,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', function(e) {
             e.preventDefault();
-            document.querySelector(this.getAttribute('href'))
-                    .scrollIntoView({ behavior: 'smooth' });
+            document.querySelector(this.getAttribute('href')).scrollIntoView({ behavior: 'smooth' });
         });
     });
-
-    // Contact Form
-    const form = document.getElementById('contact-form');
-    if (form) {
-        form.addEventListener('submit', e => {
-            e.preventDefault();
-            let valid = true;
-            form.querySelectorAll('[required]').forEach(field => {
-                const group = field.closest('.form-group');
-                if (!field.value.trim()) { group.classList.add('error'); valid = false; }
-                else group.classList.remove('error');
-            });
-            if (valid) {
-                form.style.display = 'none';
-                document.getElementById('form-success').classList.add('show');
-            }
-        });
-    }
-
-    // Back to top
-    const backToTopBtn = document.getElementById('back-to-top');
-    if (backToTopBtn) {
-        backToTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-    }
 });
